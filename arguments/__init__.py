@@ -55,6 +55,7 @@ class ModelParams(ParamGroup):
         self.data_device = "cuda"
         self.eval = False
         self.init_prune = False  # For removing initial noises.
+        self.n_views = 0  # repro: > 0 = FSGS / DropGaussian sparse split (scene/dataset_readers.py)
         super().__init__(parser, "Loading Parameters", sentinel)
 
     def extract(self, args):

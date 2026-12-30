@@ -19,7 +19,17 @@ import torch
 WARNED = False
 
 def loadCam(args, id, cam_info, resolution_scale):
-    cv_image = cv2.cvtColor(cv2.imread(cam_info.image_path, 1), cv2.COLOR_BGR2RGB)
+    cv_image = cv2.imread(cam_info.image_path, cv2.IMREAD_UNCHANGED)
+    if cv_image.ndim == 3 and cv_image.shape[2] == 4:
+        # repro fix (Blender RGBA): the official cv2.imread(path, 1) drops alpha, so the ground truth was the raw RGB
+        # (black where transparent) whatever --white_background said. Composite over the background as 3DGS does;
+        # 3-channel images (Mip-NeRF 360, TnT) are unchanged
+        bg = 255.0 if args.white_background else 0.0
+        a = cv_image[:, :, 3:4].astype(np.float32) / 255.0
+        cv_image = np.uint8(np.round(cv_image[:, :, :3].astype(np.float32) * a + bg * (1 - a)))
+    else:
+        cv_image = cv2.imread(cam_info.image_path, 1)
+    cv_image = cv2.cvtColor(cv_image, cv2.COLOR_BGR2RGB)
     orig_w, orig_h = cv_image.shape[1], cv_image.shape[0]
 
     if args.resolution in [1, 2, 4, 8]:
